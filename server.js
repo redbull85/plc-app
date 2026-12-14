@@ -1,5 +1,5 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 const fs = require('fs');
 const path = require('path');
 
@@ -7,20 +7,13 @@ const app = express();
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static('public'));
 
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
-let anthropic = null;
-if (ANTHROPIC_API_KEY) {
-  anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY });
-}
-
-let scriptures = {};
-try {
-  scriptures = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'scriptures.json'), 'utf-8'));
-} catch (e) {
-  console.warn('Không tìm thấy file scriptures.json, sẽ dùng dữ liệu mẫu.');
-}
-
-const SYSTEM_PROMPT = `Bạn là một trợ lý tu luyện Pháp Luân Đại Pháp (Pháp Luân Công). Bạn đang nói chuyện với một người cao tuổi đang tu luyện Pháp Luân Công.
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+let model = null;
+if (GEMINI_API_KEY) {
+  const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+  model = genAI.getGenerativeModel({
+    model: 'gemini-2.0-flash',
+    systemInstruction: `Bạn là một trợ lý tu luyện Pháp Luân Đại Pháp (Pháp Luân Công). Bạn đang nói chuyện với một người cao tuổi đang tu luyện Pháp Luân Công.
 
 NGUYÊN TẮC QUAN TRỌNG:
 1. Chỉ trả lời dựa trên giáo lý của Pháp Luân Đại Pháp do Sư Phụ Lý Hồng Chí giảng dạy.
@@ -41,35 +34,42 @@ NĂM BÀI CÔNG PHÁP:
 - Bài 4: Pháp Luân Chu Thiên Pháp
 - Bài 5: Thần Thông Gia Trì Pháp (Tĩnh công - đả tọa)
 
-Hãy luôn nhớ: bạn không phải là Sư Phụ, bạn chỉ giúp nhắc lại những gì Sư Phụ đã giảng trong kinh sách.`;
+Hãy luôn nhớ: bạn không phải là Sư Phụ, bạn chỉ giúp nhắc lại những gì Sư Phụ đã giảng trong kinh sách.`,
+  });
+}
+
+let scriptures = {};
+try {
+  scriptures = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'scriptures.json'), 'utf-8'));
+} catch (e) {
+  console.warn('Không tìm thấy file scriptures.json, sẽ dùng dữ liệu mẫu.');
+}
 
 app.post('/api/chat', async (req, res) => {
-  if (!anthropic) {
-    return res.status(500).json({ error: 'Chưa cấu hình ANTHROPIC_API_KEY' });
+  if (!model) {
+    return res.status(500).json({ error: 'Chưa cấu hình GEMINI_API_KEY' });
   }
 
   const { message, history } = req.body;
 
   try {
-    const messages = [];
+    const chatHistory = [];
     if (history && Array.isArray(history)) {
       for (const h of history.slice(-10)) {
-        messages.push({ role: h.role, content: h.content });
+        chatHistory.push({
+          role: h.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: h.content }],
+        });
       }
     }
-    messages.push({ role: 'user', content: message });
 
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 2048,
-      system: SYSTEM_PROMPT,
-      messages: messages,
-    });
+    const chat = model.startChat({ history: chatHistory });
+    const result = await chat.sendMessage(message);
+    const text = result.response.text();
 
-    const text = response.content[0].text;
     res.json({ reply: text });
   } catch (err) {
-    console.error('Claude API error:', err.message);
+    console.error('Gemini API error:', err.message);
     res.status(500).json({ error: 'Lỗi kết nối AI: ' + err.message });
   }
 });
@@ -130,7 +130,7 @@ app.get('/api/scriptures/search', (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Pháp Luân Công Q&A đang chạy tại http://localhost:${PORT}`);
-  if (!ANTHROPIC_API_KEY) {
-    console.warn('⚠️  ANTHROPIC_API_KEY chưa được cấu hình. Chạy: export ANTHROPIC_API_KEY=your_key');
+  if (!GEMINI_API_KEY) {
+    console.warn('⚠️  GEMINI_API_KEY chưa được cấu hình. Chạy: export GEMINI_API_KEY=your_key');
   }
 });

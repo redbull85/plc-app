@@ -6,13 +6,13 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/redbull85/plc-app)
 
-> Sau khi bấm nút trên, đăng nhập Render bằng GitHub, nhập `ANTHROPIC_API_KEY` (lấy tại [console.anthropic.com](https://console.anthropic.com/)), bấm **Deploy**.
+> Sau khi bấm nút trên, đăng nhập Render bằng GitHub, nhập `GEMINI_API_KEY` (lấy miễn phí tại [aistudio.google.com/apikey](https://aistudio.google.com/apikey)), bấm **Deploy**.
 
 ## Tính năng
 
 - **Hỏi đáp bằng giọng nói** - Nhấn microphone, nói câu hỏi, nhận câu trả lời bằng giọng tiếng Việt
 - **Đọc kinh văn** - Yêu cầu đọc bất kỳ phần nào trong 47 quyển kinh văn
-- **AI trả lời theo giáo lý** - Dựa trên giáo lý Pháp Luân Đại Pháp (Claude API)
+- **AI trả lời theo giáo lý** - Dựa trên giáo lý Pháp Luân Đại Pháp (Google Gemini API - miễn phí)
 - **Giao diện thân thiện** - Chữ to, nút lớn, màu vàng kim, dễ dùng cho người cao tuổi
 - **PWA** - Cài đặt trên Android như app thường
 
@@ -37,7 +37,7 @@
 git clone https://github.com/redbull85/plc-app.git
 cd plc-app
 npm install
-export ANTHROPIC_API_KEY=your_key_here
+export GEMINI_API_KEY=your_key_here
 npm start
 ```
 
@@ -71,18 +71,18 @@ Mở http://localhost:3000 trên Chrome.
 Bấm nút "Deploy to Render" ở trên, hoặc:
 1. Vào [render.com](https://render.com) → New Web Service
 2. Connect repo `redbull85/plc-app`
-3. Thêm biến `ANTHROPIC_API_KEY`
+3. Thêm biến `GEMINI_API_KEY`
 4. Deploy
 
 ### Railway.app
 1. Vào [railway.app](https://railway.app) → New Project → Deploy from GitHub
-2. Chọn repo, thêm biến `ANTHROPIC_API_KEY`
+2. Chọn repo, thêm biến `GEMINI_API_KEY`
 3. Deploy
 
 ### Docker
 ```bash
 docker build -t plc-app .
-docker run -p 3000:3000 -e ANTHROPIC_API_KEY=your_key plc-app
+docker run -p 3000:3000 -e GEMINI_API_KEY=your_key plc-app
 ```
 
 ## Cài trên điện thoại Android
