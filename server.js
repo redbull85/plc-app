@@ -12,7 +12,7 @@ let model = null;
 if (GEMINI_API_KEY) {
   const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
   model = genAI.getGenerativeModel({
-    model: 'gemini-2.0-flash',
+    model: 'gemini-3.8-flash',
     systemInstruction: `Bạn là một trợ lý tu luyện Pháp Luân Đại Pháp (Pháp Luân Công). Bạn đang nói chuyện với một người cao tuổi đang tu luyện Pháp Luân Công.
 
 NGUYÊN TẮC QUAN TRỌNG:
