@@ -2,108 +2,90 @@
 
 Ứng dụng hỏi đáp bằng giọng nói về Pháp Luân Công, thiết kế cho người cao tuổi.
 
+## Deploy nhanh (1 nút bấm)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/redbull85/plc-app)
+
+> Sau khi bấm nút trên, đăng nhập Render bằng GitHub, nhập `ANTHROPIC_API_KEY` (lấy tại [console.anthropic.com](https://console.anthropic.com/)), bấm **Deploy**.
+
 ## Tính năng
 
-- **Hỏi đáp bằng giọng nói**: Nhấn nút microphone, nói câu hỏi, nhận câu trả lời bằng giọng tiếng Việt
-- **Đọc kinh văn**: Yêu cầu đọc bất kỳ phần nào của kinh văn bằng giọng nói
-- **AI trả lời theo giáo lý**: Mọi câu trả lời đều dựa trên giáo lý Pháp Luân Đại Pháp
-- **Giao diện thân thiện**: Chữ to, nút lớn, dễ sử dụng cho người cao tuổi
-- **PWA**: Cài đặt trên màn hình điện thoại như app thường
+- **Hỏi đáp bằng giọng nói** - Nhấn microphone, nói câu hỏi, nhận câu trả lời bằng giọng tiếng Việt
+- **Đọc kinh văn** - Yêu cầu đọc bất kỳ phần nào trong 47 quyển kinh văn
+- **AI trả lời theo giáo lý** - Dựa trên giáo lý Pháp Luân Đại Pháp (Claude API)
+- **Giao diện thân thiện** - Chữ to, nút lớn, màu vàng kim, dễ dùng cho người cao tuổi
+- **PWA** - Cài đặt trên Android như app thường
 
-## Cài đặt
+## Kinh văn có sẵn (47 quyển)
 
-### 1. Yêu cầu
-- Node.js >= 18
-- Anthropic API Key (lấy tại https://console.anthropic.com/)
+- Chuyển Pháp Luân (11 chương)
+- Pháp Luân Công
+- Chuyển Pháp Luân Quyển II (29 chương)
+- Đại Viên Mãn Pháp
+- Tinh Tấn Yếu Chỉ I, II, III
+- Đạo Hàng
+- Chuyển Pháp Luân Pháp Giải
+- Pháp Luân Đại Pháp Nghĩa Giải
+- Giảng Pháp tại các nơi I-XI
+- Giảng Pháp tại Sydney, Mỹ Quốc
+- 17 bài giảng Pháp riêng lẻ (1996-2006)
+- Hồng Ngâm I-VI
 
-### 2. Cài đặt
+## Cài đặt local
 
 ```bash
-# Clone hoặc copy thư mục plc-app
+git clone https://github.com/redbull85/plc-app.git
 cd plc-app
-
-# Cài dependencies
 npm install
-
-# Cấu hình API key
-export ANTHROPIC_API_KEY=sk-ant-api03-xxxxx
-
-# Chạy server
+export ANTHROPIC_API_KEY=your_key_here
 npm start
 ```
 
-### 3. Truy cập
-- Mở trình duyệt Chrome trên điện thoại Android
-- Truy cập `http://<IP-máy-chủ>:3000`
-- Nhấn menu (3 chấm) → "Thêm vào màn hình chính" để cài như app
-
-## Thêm kinh văn đầy đủ
-
-File `data/scriptures.json` hiện chứa nội dung mẫu. Để thêm toàn văn:
-
-1. Mở file `data/scriptures.json`
-2. Thay nội dung mẫu `[Đây là nội dung mẫu...]` bằng toàn văn kinh sách
-3. Mỗi đoạn văn cách nhau bằng 2 dấu xuống dòng (`\n\n`)
-4. Restart server
-
-### Cấu trúc file kinh văn:
-```json
-{
-  "ten-sach": {
-    "title": "Tên Sách",
-    "author": "Lý Hồng Chí",
-    "chapters": {
-      "ten-chuong": {
-        "title": "Tên Chương",
-        "content": "Nội dung đầy đủ ở đây..."
-      }
-    }
-  }
-}
-```
+Mở http://localhost:3000 trên Chrome.
 
 ## Cách sử dụng
 
 ### Hỏi đáp
 1. Nhấn nút microphone (vàng)
-2. Nói câu hỏi, ví dụ:
-   - "Thế nào là Chân Thiện Nhẫn?"
-   - "Nghiệp lực là gì?"
-   - "Làm sao để tu luyện tâm tính?"
+2. Nói câu hỏi: "Thế nào là Chân Thiện Nhẫn?", "Nghiệp lực là gì?"
 3. Chờ AI trả lời bằng giọng nói
 
-### Đọc kinh văn (bằng giọng nói)
+### Đọc kinh văn bằng giọng nói
 1. Nhấn nút microphone
 2. Nói: "Đọc Chuyển Pháp Luân bài giảng thứ nhất"
 3. App sẽ mở và đọc kinh văn
 
-### Đọc kinh văn (bằng tay)
+### Đọc kinh văn bằng tay
 1. Nhấn tab "Kinh Văn"
 2. Chọn sách → Chọn chương
-3. Nhấn nút "Đọc" ở góc phải trên
+3. Nhấn nút "Đọc" ở góc phải
 
 ### Nút điều khiển
-- **Nút tròn vàng**: Nhấn để nói
-- **Nút vuông**: Dừng đọc
-- **Nút mũi tên**: Nghe lại câu trả lời trước
+- **Nút tròn vàng** - Nhấn để nói
+- **Nút vuông** - Dừng đọc
+- **Nút mũi tên** - Nghe lại câu trả lời trước
 
-## Deploy lên Internet
+## Deploy
 
-### Dùng ngrok (nhanh nhất)
+### Render.com (khuyên dùng, miễn phí)
+Bấm nút "Deploy to Render" ở trên, hoặc:
+1. Vào [render.com](https://render.com) → New Web Service
+2. Connect repo `redbull85/plc-app`
+3. Thêm biến `ANTHROPIC_API_KEY`
+4. Deploy
+
+### Railway.app
+1. Vào [railway.app](https://railway.app) → New Project → Deploy from GitHub
+2. Chọn repo, thêm biến `ANTHROPIC_API_KEY`
+3. Deploy
+
+### Docker
 ```bash
-# Cài ngrok: https://ngrok.com/download
-ngrok http 3000
-# → Copy link https://xxx.ngrok.io gửi cho bố
+docker build -t plc-app .
+docker run -p 3000:3000 -e ANTHROPIC_API_KEY=your_key plc-app
 ```
 
-### Dùng Render.com (miễn phí)
-1. Push code lên GitHub
-2. Vào render.com → New Web Service
-3. Chọn repo, thêm biến môi trường ANTHROPIC_API_KEY
-4. Deploy
-
-### Dùng Railway.app
-1. Push code lên GitHub
-2. Vào railway.app → New Project → Deploy from GitHub
-3. Thêm biến ANTHROPIC_API_KEY
-4. Deploy
+## Cài trên điện thoại Android
+1. Mở link app trên Chrome
+2. Nhấn menu (⋮) → "Thêm vào màn hình chính"
+3. App sẽ xuất hiện trên màn hình như app thường
