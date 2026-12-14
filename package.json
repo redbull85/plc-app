@@ -1,0 +1,14 @@
+{
+  "name": "plc-qa-app",
+  "version": "1.0.0",
+  "description": "Ứng dụng hỏi đáp Pháp Luân Công cho người cao tuổi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "express": "^4.21.0"
+  }
+}

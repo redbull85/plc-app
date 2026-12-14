@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#b8860b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Pháp Luân Đại Pháp - Hỏi Đáp</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #b8860b;
+      --gold-light: #daa520;
+      --gold-bg: #fdf6e3;
+      --red: #c41e3a;
+      --text: #2c1810;
+      --text-light: #5a4a3a;
+      --bg: #fffef9;
+      --card-bg: #fff;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --radius: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Serif', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+      color: white;
+      padding: 16px 20px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .header .subtitle {
+      font-size: 13px;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--card-bg);
+      border-bottom: 2px solid #eee;
+      position: sticky;
+      top: 60px;
+      z-index: 99;
+    }
+    .nav-tab {
+      flex: 1;
+      padding: 14px 8px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-light);
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .nav-tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ===== HỎI ĐÁP TAB ===== */
+    .chat-container {
+      flex: 1;
+      padding: 16px;
+      padding-bottom: 200px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .welcome-msg {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-light);
+    }
+    .welcome-msg .lotus {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 16px;
+    }
+    .welcome-msg h2 {
+      font-size: 20px;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+    .welcome-msg p {
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .message {
+      margin-bottom: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      text-align: right;
+    }
+    .message.user .bubble {
+      background: var(--gold);
+      color: white;
+      display: inline-block;
+      padding: 12px 18px;
+      border-radius: var(--radius) var(--radius) 4px var(--radius);
+      max-width: 85%;
+      text-align: left;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    .message.assistant .bubble {
+      background: var(--card-bg);
+      border: 1px solid #e8e0d0;
+      display: inline-block;
+      padding: 14px 18px;
+      border-radius: var(--radius) var(--radius) var(--radius) 4px;
+      max-width: 90%;
+      font-size: 17px;
+      line-height: 1.7;
+      box-shadow: var(--shadow);
+    }
+
+    .message .time {
+      font-size: 11px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    .mic-area {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, var(--bg) 70%, transparent);
+      padding: 20px;
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+      text-align: center;
+      z-index: 100;
+    }
+
+    .mic-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .mic-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: none;
+      background: var(--gold);
+      color: white;
+      font-size: 36px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(184, 134, 11, 0.4);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mic-btn:active {
+      transform: scale(0.95);
+    }
+    .mic-btn.listening {
+      background: var(--red);
+      animation: pulse 1.5s ease-in-out infinite;
+      box-shadow: 0 4px 30px rgba(196, 30, 58, 0.5);
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 4px 20px rgba(196, 30, 58, 0.4); }
+      50% { box-shadow: 0 4px 40px rgba(196, 30, 58, 0.7); }
+    }
+    .mic-btn.processing {
+      background: #666;
+      cursor: not-allowed;
+    }
+
+    .mic-btn svg {
+      width: 36px;
+      height: 36px;
+      fill: currentColor;
+    }
+
+    .stop-btn, .repeat-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: white;
+      color: var(--gold);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stop-btn svg, .repeat-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+
+    .mic-status {
+      font-size: 15px;
+      color: var(--text-light);
+      margin-top: 8px;
+      min-height: 22px;
+    }
+    .mic-status.listening {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    /* ===== KINH VĂN TAB ===== */
+    .scripture-container {
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      padding-bottom: 200px;
+    }
+
+    .book-card {
+      background: var(--card-bg);
+      border: 1px solid #e8e0d0;
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .book-card:active {
+      transform: scale(0.98);
+    }
+    .book-card-header {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .book-card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .book-card-arrow {
+      font-size: 20px;
+      color: var(--gold);
+      transition: transform 0.2s;
+    }
+    .book-card.open .book-card-arrow {
+      transform: rotate(90deg);
+    }
+    .chapter-list {
+      display: none;
+      border-top: 1px solid #eee;
+    }
+    .book-card.open .chapter-list {
+      display: block;
+    }
+    .chapter-item {
+      padding: 14px 20px;
+      border-bottom: 1px solid #f5f0e8;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+    }
+    .chapter-item:last-child {
+      border-bottom: none;
+    }
+    .chapter-item:active {
+      background: var(--gold-bg);
+    }
+    .chapter-item .play-icon {
+      color: var(--gold);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Scripture reader */
+    .reader-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 200;
+      overflow-y: auto;
+    }
+    .reader-overlay.active { display: block; }
+
+    .reader-header {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 201;
+    }
+    .reader-back {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 28px;
+      cursor: pointer;
+      padding: 4px 8px;
+      font-family: inherit;
+    }
+    .reader-title {
+      font-size: 17px;
+      font-weight: 700;
+      flex: 1;
+    }
+    .reader-speak-btn {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 15px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .reader-speak-btn.speaking {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    .reader-content {
+      padding: 24px 20px;
+      padding-bottom: 100px;
+      max-width: 600px;
+      margin: 0 auto;
+      font-size: 19px;
+      line-height: 1.9;
+      color: var(--text);
+    }
+    .reader-content .chapter-heading {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 24px;
+    }
+    .reader-content p {
+      margin-bottom: 16px;
+      text-indent: 2em;
+    }
+
+    /* ===== LOADING ===== */
+    .typing-indicator {
+      display: inline-flex;
+      gap: 4px;
+      padding: 12px 18px;
+      background: var(--card-bg);
+      border: 1px solid #e8e0d0;
+      border-radius: var(--radius) var(--radius) var(--radius) 4px;
+      box-shadow: var(--shadow);
+    }
+    .typing-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--gold);
+      border-radius: 50%;
+      animation: typingBounce 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    /* ===== NO SCRIPTURE DATA ===== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-light);
+    }
+    .empty-state p {
+      font-size: 16px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+
+    /* ===== HELPERS ===== */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Pháp Luân Đại Pháp Hảo</h1>
+    <div class="subtitle">Chân - Thiện - Nhẫn</div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="chat" aria-label="Hỏi đáp">
+      Hỏi Đáp
+    </button>
+    <button class="nav-tab" data-tab="scripture" aria-label="Kinh văn">
+      Kinh Văn
+    </button>
+  </nav>
+
+  <!-- HỎI ĐÁP TAB -->
+  <div id="tab-chat" class="tab-content active">
+    <div class="chat-container" id="chatContainer">
+      <div class="welcome-msg" id="welcomeMsg">
+        <span class="lotus" aria-hidden="true">&#x2638;</span>
+        <h2>Xin chào Bố!</h2>
+        <p>
+          Con xin kính chào Bố.<br>
+          Bấm nút microphone bên dưới rồi nói câu hỏi,<br>
+          hoặc yêu cầu đọc kinh văn cho Bố nghe.
+        </p>
+        <p style="margin-top:16px; font-size:14px; color:#999;">
+          Ví dụ: "Thế nào là Chân Thiện Nhẫn?"<br>
+          "Đọc Chuyển Pháp Luân bài giảng thứ nhất"
+        </p>
+      </div>
+    </div>
+
+    <div class="mic-area">
+      <div class="mic-controls">
+        <button class="repeat-btn" id="repeatBtn" title="Nghe lại" aria-label="Nghe lại câu trả lời">
+          <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+        </button>
+        <button class="mic-btn" id="micBtn" aria-label="Nhấn để nói">
+          <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+        </button>
+        <button class="stop-btn" id="stopBtn" title="Dừng đọc" aria-label="Dừng đọc">
+          <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+        </button>
+      </div>
+      <div class="mic-status" id="micStatus">Nhấn microphone để nói</div>
+    </div>
+  </div>
+
+  <!-- KINH VĂN TAB -->
+  <div id="tab-scripture" class="tab-content">
+    <div class="scripture-container" id="scriptureContainer">
+      <div class="empty-state" id="scriptureLoading">
+        <span class="lotus" style="font-size:48px;">&#x2638;</span>
+        <p>Đang tải danh sách kinh văn...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- READER OVERLAY -->
+  <div class="reader-overlay" id="readerOverlay">
+    <div class="reader-header">
+      <button class="reader-back" id="readerBack" aria-label="Quay lại">&larr;</button>
+      <div class="reader-title" id="readerTitle"></div>
+      <button class="reader-speak-btn" id="readerSpeakBtn">Đọc</button>
+    </div>
+    <div class="reader-content" id="readerContent"></div>
+  </div>
+
+  <script>
+    // ===== STATE =====
+    const state = {
+      chatHistory: [],
+      isListening: false,
+      isSpeaking: false,
+      isProcessing: false,
+      lastReply: '',
+      scriptures: {},
+      currentSpeechUtterance: null,
+    };
+
+    // ===== DOM =====
+    const $ = id => document.getElementById(id);
+    const chatContainer = $('chatContainer');
+    const welcomeMsg = $('welcomeMsg');
+    const micBtn = $('micBtn');
+    const micStatus = $('micStatus');
+    const stopBtn = $('stopBtn');
+    const repeatBtn = $('repeatBtn');
+    const readerOverlay = $('readerOverlay');
+    const readerTitle = $('readerTitle');
+    const readerContent = $('readerContent');
+    const readerSpeakBtn = $('readerSpeakBtn');
+    const readerBack = $('readerBack');
+
+    // ===== TABS =====
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        $('tab-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ===== SPEECH RECOGNITION =====
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'vi-VN';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        state.isListening = true;
+        micBtn.classList.add('listening');
+        micStatus.textContent = 'Đang nghe... Hãy nói!';
+        micStatus.classList.add('listening');
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        micStatus.textContent = transcript || 'Đang nghe...';
+
+        if (event.results[event.results.length - 1].isFinal) {
+          handleUserInput(transcript.trim());
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.error('Speech error:', event.error);
+        state.isListening = false;
+        micBtn.classList.remove('listening');
+        micStatus.classList.remove('listening');
+
+        if (event.error === 'no-speech') {
+          micStatus.textContent = 'Không nghe thấy, hãy thử lại';
+        } else if (event.error === 'not-allowed') {
+          micStatus.textContent = 'Vui lòng cho phép dùng microphone';
+        } else {
+          micStatus.textContent = 'Lỗi nhận diện giọng nói, thử lại';
+        }
+      };
+
+      recognition.onend = () => {
+        state.isListening = false;
+        micBtn.classList.remove('listening');
+        micStatus.classList.remove('listening');
+        if (!state.isProcessing) {
+          micStatus.textContent = 'Nhấn microphone để nói';
+        }
+      };
+    }
+
+    // ===== SPEECH SYNTHESIS =====
+    function speak(text, onEnd) {
+      stopSpeaking();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'vi-VN';
+      utterance.rate = 0.9;
+      utterance.pitch = 1.0;
+
+      // Try to find Vietnamese voice
+      const voices = speechSynthesis.getVoices();
+      const viVoice = voices.find(v => v.lang.startsWith('vi'));
+      if (viVoice) utterance.voice = viVoice;
+
+      utterance.onstart = () => {
+        state.isSpeaking = true;
+        micStatus.textContent = 'Đang đọc...';
+      };
+
+      utterance.onend = () => {
+        state.isSpeaking = false;
+        state.currentSpeechUtterance = null;
+        micStatus.textContent = 'Nhấn microphone để nói';
+        if (onEnd) onEnd();
+      };
+
+      utterance.onerror = (e) => {
+        state.isSpeaking = false;
+        state.currentSpeechUtterance = null;
+        if (e.error !== 'interrupted') {
+          micStatus.textContent = 'Lỗi đọc, thử lại';
+        }
+      };
+
+      state.currentSpeechUtterance = utterance;
+      speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeaking() {
+      speechSynthesis.cancel();
+      state.isSpeaking = false;
+      state.currentSpeechUtterance = null;
+      readerSpeakBtn.textContent = 'Đọc';
+      readerSpeakBtn.classList.remove('speaking');
+    }
+
+    // Load voices
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+
+    // ===== MIC BUTTON =====
+    micBtn.addEventListener('click', () => {
+      if (state.isProcessing) return;
+
+      if (state.isSpeaking) {
+        stopSpeaking();
+      }
+
+      if (state.isListening) {
+        recognition.stop();
+      } else if (recognition) {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error('Recognition start error:', e);
+        }
+      } else {
+        micStatus.textContent = 'Trình duyệt không hỗ trợ nhận giọng nói';
+      }
+    });
+
+    stopBtn.addEventListener('click', stopSpeaking);
+    repeatBtn.addEventListener('click', () => {
+      if (state.lastReply) {
+        speak(state.lastReply);
+      }
+    });
+
+    // ===== HANDLE USER INPUT =====
+    async function handleUserInput(text) {
+      if (!text) return;
+
+      welcomeMsg.classList.add('hidden');
+      addMessage('user', text);
+      state.isProcessing = true;
+      micBtn.classList.add('processing');
+      micStatus.textContent = 'Đang suy nghĩ...';
+
+      // Check if it's a scripture reading request
+      const readMatch = detectReadRequest(text);
+      if (readMatch) {
+        await handleReadRequest(readMatch, text);
+      } else {
+        await handleQARequest(text);
+      }
+
+      state.isProcessing = false;
+      micBtn.classList.remove('processing');
+    }
+
+    function detectReadRequest(text) {
+      const lower = text.toLowerCase();
+      const patterns = [
+        /đọc\s+(.+?)(?:\s+bài\s+giảng\s+(?:thứ\s+)?(\d+|nhất|hai|ba|bốn|năm|sáu|bảy|tám|chín))/i,
+        /đọc\s+(.+?)(?:\s+chương\s+(\d+))/i,
+        /đọc\s+(.+?)(?:\s+phần\s+(.+))/i,
+        /đọc\s+(.+)/i,
+      ];
+
+      const wordToNum = { 'nhất': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'năm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9 };
+
+      if (!/đọc/i.test(lower)) return null;
+
+      for (const pattern of patterns) {
+        const match = text.match(pattern);
+        if (match) {
+          let bookName = match[1]?.trim();
+          let chapterNum = match[2]?.trim();
+          if (chapterNum && wordToNum[chapterNum.toLowerCase()]) {
+            chapterNum = wordToNum[chapterNum.toLowerCase()];
+          }
+          return { bookName, chapterNum: chapterNum ? parseInt(chapterNum) : null };
+        }
+      }
+      return null;
+    }
+
+    async function handleReadRequest(match, originalText) {
+      const { bookName, chapterNum } = match;
+
+      // Find matching book
+      let foundBook = null;
+      let foundBookId = null;
+      const bookLower = (bookName || '').toLowerCase();
+
+      for (const [id, book] of Object.entries(state.scriptures)) {
+        const titleLower = book.title.toLowerCase();
+        if (titleLower.includes(bookLower) || bookLower.includes(titleLower) ||
+            bookLower.includes('chuyển pháp luân') && id === 'chuyen-phap-luan' ||
+            bookLower.includes('pháp luân công') && id === 'phap-luan-cong' ||
+            bookLower.includes('tinh tấn') && id === 'tinh-tan-yeu-chi' ||
+            bookLower.includes('hồng ngâm') && id === 'hong-ngam') {
+          foundBook = book;
+          foundBookId = id;
+          break;
+        }
+      }
+
+      if (!foundBook) {
+        const reply = `Xin lỗi, không tìm thấy sách "${bookName}". Các sách có sẵn: ${Object.values(state.scriptures).map(b => b.title).join(', ')}`;
+        addMessage('assistant', reply);
+        state.lastReply = reply;
+        speak(reply);
+        return;
+      }
+
+      const chapters = foundBook.chapters || [];
+      let targetChapter = null;
+      let targetChapterId = null;
+
+      if (chapterNum && chapters.length > 0) {
+        const keys = Object.keys(chapters);
+        // Find by number
+        for (const [cid, ch] of Object.entries(foundBook.chapters)) {
+          if (cid.includes(String(chapterNum)) || ch.title.includes(String(chapterNum))) {
+            targetChapter = ch;
+            targetChapterId = cid;
+            break;
+          }
+        }
+      }
+
+      if (!targetChapter) {
+        const firstKey = Object.keys(foundBook.chapters)[0];
+        if (firstKey) {
+          targetChapter = foundBook.chapters[firstKey];
+          targetChapterId = firstKey;
+        }
+      }
+
+      if (!targetChapter) {
+        const reply = `Sách ${foundBook.title} chưa có nội dung. Vui lòng thêm kinh văn vào thư mục data.`;
+        addMessage('assistant', reply);
+        state.lastReply = reply;
+        speak(reply);
+        return;
+      }
+
+      // Fetch full content
+      try {
+        const res = await fetch(`/api/scriptures/${foundBookId}/${targetChapterId}`);
+        const data = await res.json();
+
+        const intro = `Bố nghe nhé, con đọc ${data.bookTitle}, ${data.chapterTitle}.`;
+        addMessage('assistant', intro);
+        speak(intro, () => {
+          openReader(data.bookTitle, data.chapterTitle, data.content);
+        });
+      } catch (err) {
+        const reply = 'Lỗi khi tải kinh văn, xin thử lại.';
+        addMessage('assistant', reply);
+        speak(reply);
+      }
+    }
+
+    async function handleQARequest(text) {
+      showTypingIndicator();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: state.chatHistory.slice(-10),
+          }),
+        });
+
+        removeTypingIndicator();
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || 'Lỗi kết nối');
+        }
+
+        const data = await res.json();
+        const reply = data.reply;
+
+        addMessage('assistant', reply);
+        state.chatHistory.push({ role: 'user', content: text });
+        state.chatHistory.push({ role: 'assistant', content: reply });
+        state.lastReply = reply;
+
+        speak(reply);
+      } catch (err) {
+        removeTypingIndicator();
+        const errorMsg = 'Xin lỗi, có lỗi xảy ra: ' + err.message;
+        addMessage('assistant', errorMsg);
+        speak(errorMsg);
+      }
+    }
+
+    // ===== CHAT UI =====
+    function addMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = `message ${role}`;
+
+      const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      div.innerHTML = `
+        <div class="bubble">${escapeHtml(text)}</div>
+        <div class="time">${time}</div>
+      `;
+
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function showTypingIndicator() {
+      const div = document.createElement('div');
+      div.className = 'message assistant';
+      div.id = 'typingIndicator';
+      div.innerHTML = `
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      `;
+      chatContainer.appendChild(div);
+      scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+      const el = $('typingIndicator');
+      if (el) el.remove();
+    }
+
+    function scrollToBottom() {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML.replace(/\n/g, '<br>');
+    }
+
+    // ===== SCRIPTURE READER =====
+    function openReader(bookTitle, chapterTitle, content) {
+      readerTitle.textContent = `${bookTitle} - ${chapterTitle}`;
+      const paragraphs = content.split('\n\n').filter(p => p.trim());
+      readerContent.innerHTML = `
+        <div class="chapter-heading">${escapeHtml(chapterTitle)}</div>
+        ${paragraphs.map(p => `<p>${escapeHtml(p.trim())}</p>`).join('')}
+      `;
+      readerOverlay.classList.add('active');
+    }
+
+    readerBack.addEventListener('click', () => {
+      stopSpeaking();
+      readerOverlay.classList.remove('active');
+    });
+
+    readerSpeakBtn.addEventListener('click', () => {
+      if (state.isSpeaking) {
+        stopSpeaking();
+      } else {
+        const text = readerContent.textContent;
+        readerSpeakBtn.textContent = 'Dừng';
+        readerSpeakBtn.classList.add('speaking');
+        speak(text, () => {
+          readerSpeakBtn.textContent = 'Đọc';
+          readerSpeakBtn.classList.remove('speaking');
+        });
+      }
+    });
+
+    // ===== LOAD SCRIPTURES =====
+    async function loadScriptures() {
+      try {
+        const res = await fetch('/api/scriptures');
+        state.scriptures = await res.json();
+        renderScriptureList();
+      } catch (err) {
+        $('scriptureLoading').innerHTML = `
+          <span class="lotus" style="font-size:48px;">&#x2638;</span>
+          <p>Chưa có kinh văn. Hãy thêm vào thư mục <code>data/scriptures.json</code></p>
+        `;
+      }
+    }
+
+    function renderScriptureList() {
+      const container = $('scriptureContainer');
+      const books = Object.entries(state.scriptures);
+
+      if (books.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <span class="lotus" style="font-size:48px;">&#x2638;</span>
+            <p>Chưa có kinh văn. Hãy thêm nội dung vào file <code>data/scriptures.json</code></p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = books.map(([bookId, book]) => `
+        <div class="book-card" data-book="${bookId}">
+          <div class="book-card-header" onclick="toggleBook(this)">
+            <span class="book-card-title">${escapeHtml(book.title)}</span>
+            <span class="book-card-arrow">&#9654;</span>
+          </div>
+          <div class="chapter-list">
+            ${(book.chapters || []).map(ch => `
+              <div class="chapter-item" onclick="openChapter('${bookId}', '${ch.id}')">
+                <span class="play-icon">&#9654;</span>
+                <span>${escapeHtml(ch.title)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.toggleBook = function(header) {
+      header.closest('.book-card').classList.toggle('open');
+    };
+
+    window.openChapter = async function(bookId, chapterId) {
+      try {
+        const res = await fetch(`/api/scriptures/${bookId}/${chapterId}`);
+        const data = await res.json();
+        openReader(data.bookTitle, data.chapterTitle, data.content);
+      } catch (err) {
+        alert('Lỗi khi tải nội dung');
+      }
+    };
+
+    // ===== INIT =====
+    loadScriptures();
+
+    // Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // Keep speech synthesis active on Android
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.isSpeaking) {
+        requestWakeLock();
+      }
+    });
+  </script>
+</body>
+</html>
