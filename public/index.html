@@ -140,6 +140,7 @@
       line-height: 1.5;
     }
     .message.assistant .bubble {
+      white-space: pre-line;
       background: var(--card-bg);
       border: 1px solid #e8e0d0;
       display: inline-block;
@@ -368,6 +369,8 @@
       border-color: var(--red);
     }
 
+    #readerStatus:not(:empty) { padding: 12px 20px 0; }
+
     .reader-content {
       padding: 24px 20px;
       padding-bottom: 100px;
@@ -474,7 +477,7 @@
           <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
         </button>
       </div>
-      <div class="mic-status" id="micStatus">Nhấn microphone để nói</div>
+      <div class="mic-status" id="micStatus" role="status">Nhấn microphone để nói</div>
     </div>
   </div>
 
@@ -495,9 +498,11 @@
       <div class="reader-title" id="readerTitle"></div>
       <button class="reader-speak-btn" id="readerSpeakBtn">Đọc</button>
     </div>
+    <div class="mic-status" id="readerStatus" role="status"></div>
     <div class="reader-content" id="readerContent"></div>
   </div>
 
+  <script src="/speech.js"></script>
   <script>
     // ===== STATE =====
     const state = {
@@ -507,7 +512,9 @@
       isProcessing: false,
       lastReply: '',
       scriptures: {},
-      currentSpeechUtterance: null,
+      readerText: '',
+      readerSpeech: null,
+      speechRevision: 0,
     };
 
     // ===== DOM =====
@@ -523,6 +530,7 @@
     const readerContent = $('readerContent');
     const readerSpeakBtn = $('readerSpeakBtn');
     const readerBack = $('readerBack');
+    const readerStatus = $('readerStatus');
 
     // ===== TABS =====
     document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -531,6 +539,7 @@
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         tab.classList.add('active');
         $('tab-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'scripture') ensureScriptures().catch(() => {});
       });
     });
 
@@ -583,68 +592,39 @@
         state.isListening = false;
         micBtn.classList.remove('listening');
         micStatus.classList.remove('listening');
-        if (!state.isProcessing) {
+        if (micStatus.textContent === 'Đang nghe... Hãy nói!') {
           micStatus.textContent = 'Nhấn microphone để nói';
         }
       };
     }
 
     // ===== SPEECH SYNTHESIS =====
-    function speak(text, onEnd) {
-      stopSpeaking();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'vi-VN';
-      utterance.rate = 0.9;
-      utterance.pitch = 1.0;
-
-      // Try to find Vietnamese voice
-      const voices = speechSynthesis.getVoices();
-      const viVoice = voices.find(v => v.lang.startsWith('vi'));
-      if (viVoice) utterance.voice = viVoice;
-
-      utterance.onstart = () => {
-        state.isSpeaking = true;
-        micStatus.textContent = 'Đang đọc...';
-      };
-
-      utterance.onend = () => {
-        state.isSpeaking = false;
-        state.currentSpeechUtterance = null;
-        micStatus.textContent = 'Nhấn microphone để nói';
-        if (onEnd) onEnd();
-      };
-
-      utterance.onerror = (e) => {
-        state.isSpeaking = false;
-        state.currentSpeechUtterance = null;
-        if (e.error !== 'interrupted') {
-          micStatus.textContent = 'Lỗi đọc, thử lại';
-        }
-      };
-
-      state.currentSpeechUtterance = utterance;
-      speechSynthesis.speak(utterance);
-    }
-
     function stopSpeaking() {
-      speechSynthesis.cancel();
-      state.isSpeaking = false;
-      state.currentSpeechUtterance = null;
-      readerSpeakBtn.textContent = 'Đọc';
-      readerSpeakBtn.classList.remove('speaking');
+      state.speechRevision++;
+      plcSpeech.stop();
     }
 
-    // Load voices
-    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+    function startReplySpeech() {
+      return plcSpeech.start({
+        onState: status => {
+          state.isSpeaking = status === 'playing';
+          micStatus.textContent = state.isSpeaking ? 'Đang đọc câu trả lời…' : 'Nhấn microphone để nói';
+        },
+        onError: message => { micStatus.textContent = message; },
+      });
+    }
+
+    function speak(text) {
+      const playback = startReplySpeech();
+      playback?.append(text.replace(/[*_#\x60]/g, ''));
+      playback?.finish();
+    }
 
     // ===== MIC BUTTON =====
     micBtn.addEventListener('click', () => {
       if (state.isProcessing) return;
 
-      if (state.isSpeaking) {
-        stopSpeaking();
-      }
+      stopSpeaking();
 
       if (state.isListening) {
         recognition.stop();
@@ -668,7 +648,7 @@
 
     // ===== HANDLE USER INPUT =====
     async function handleUserInput(text) {
-      if (!text) return;
+      if (!text || state.isProcessing) return;
 
       welcomeMsg.classList.add('hidden');
       addMessage('user', text);
@@ -679,115 +659,57 @@
       // Check if it's a scripture reading request
       const readMatch = detectReadRequest(text);
       if (readMatch) {
-        await handleReadRequest(readMatch, text);
+        await handleReadRequest(readMatch);
       } else {
         await handleQARequest(text);
       }
 
       state.isProcessing = false;
       micBtn.classList.remove('processing');
+      if (micStatus.textContent === 'Đang suy nghĩ...') micStatus.textContent = 'Nhấn microphone để nói';
+    }
+
+    function normalize(text) {
+      return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, ' ').trim();
     }
 
     function detectReadRequest(text) {
-      const lower = text.toLowerCase();
-      const patterns = [
-        /đọc\s+(.+?)(?:\s+bài\s+giảng\s+(?:thứ\s+)?(\d+|nhất|hai|ba|bốn|năm|sáu|bảy|tám|chín))/i,
-        /đọc\s+(.+?)(?:\s+chương\s+(\d+))/i,
-        /đọc\s+(.+?)(?:\s+phần\s+(.+))/i,
-        /đọc\s+(.+)/i,
-      ];
-
-      const wordToNum = { 'nhất': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'năm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9 };
-
-      if (!/đọc/i.test(lower)) return null;
-
-      for (const pattern of patterns) {
-        const match = text.match(pattern);
-        if (match) {
-          let bookName = match[1]?.trim();
-          let chapterNum = match[2]?.trim();
-          if (chapterNum && wordToNum[chapterNum.toLowerCase()]) {
-            chapterNum = wordToNum[chapterNum.toLowerCase()];
-          }
-          return { bookName, chapterNum: chapterNum ? parseInt(chapterNum) : null };
-        }
-      }
-      return null;
+      const command = normalize(text).match(/^(?:(?:con |app |hay )?doc|mo|cho (?:bo|toi) nghe|bo muon nghe)(?: (?:cho bo nghe|cho toi nghe|cho bo|cho toi|sach|kinh van))* (.+)$/);
+      if (!command) return null;
+      const request = command[1].replace(/ (?:cho bo nghe|cho toi nghe|di|nhe)$/, '');
+      const chapter = request.match(/^(.*?)\s+(?:bai giang|bai|chuong)\s+(?:thu\s+)?(\d+|nhat|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)$/);
+      const numbers = { nhat: 1, mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10 };
+      return {
+        bookName: chapter ? chapter[1] : request,
+        chapterNum: chapter ? (numbers[chapter[2]] ?? Number(chapter[2])) : null,
+      };
     }
 
-    async function handleReadRequest(match, originalText) {
-      const { bookName, chapterNum } = match;
-
-      // Find matching book
-      let foundBook = null;
-      let foundBookId = null;
-      const bookLower = (bookName || '').toLowerCase();
-
-      for (const [id, book] of Object.entries(state.scriptures)) {
-        const titleLower = book.title.toLowerCase();
-        if (titleLower.includes(bookLower) || bookLower.includes(titleLower) ||
-            bookLower.includes('chuyển pháp luân') && id === 'chuyen-phap-luan' ||
-            bookLower.includes('pháp luân công') && id === 'phap-luan-cong' ||
-            bookLower.includes('tinh tấn') && id === 'tinh-tan-yeu-chi' ||
-            bookLower.includes('hồng ngâm') && id === 'hong-ngam') {
-          foundBook = book;
-          foundBookId = id;
-          break;
-        }
-      }
-
-      if (!foundBook) {
-        const reply = `Xin lỗi, không tìm thấy sách "${bookName}". Các sách có sẵn: ${Object.values(state.scriptures).map(b => b.title).join(', ')}`;
-        addMessage('assistant', reply);
-        state.lastReply = reply;
-        speak(reply);
-        return;
-      }
-
-      const chapters = foundBook.chapters || [];
-      let targetChapter = null;
-      let targetChapterId = null;
-
-      if (chapterNum && chapters.length > 0) {
-        const keys = Object.keys(chapters);
-        // Find by number
-        for (const [cid, ch] of Object.entries(foundBook.chapters)) {
-          if (cid.includes(String(chapterNum)) || ch.title.includes(String(chapterNum))) {
-            targetChapter = ch;
-            targetChapterId = cid;
-            break;
-          }
-        }
-      }
-
-      if (!targetChapter) {
-        const firstKey = Object.keys(foundBook.chapters)[0];
-        if (firstKey) {
-          targetChapter = foundBook.chapters[firstKey];
-          targetChapterId = firstKey;
-        }
-      }
-
-      if (!targetChapter) {
-        const reply = `Sách ${foundBook.title} chưa có nội dung. Vui lòng thêm kinh văn vào thư mục data.`;
-        addMessage('assistant', reply);
-        state.lastReply = reply;
-        speak(reply);
-        return;
-      }
-
-      // Fetch full content
+    async function handleReadRequest({ bookName, chapterNum }) {
+      const revision = state.speechRevision;
       try {
-        const res = await fetch(`/api/scriptures/${foundBookId}/${targetChapterId}`);
-        const data = await res.json();
-
-        const intro = `Bố nghe nhé, con đọc ${data.bookTitle}, ${data.chapterTitle}.`;
-        addMessage('assistant', intro);
-        speak(intro, () => {
-          openReader(data.bookTitle, data.chapterTitle, data.content);
-        });
-      } catch (err) {
-        const reply = 'Lỗi khi tải kinh văn, xin thử lại.';
+        await ensureScriptures();
+        const books = Object.entries(state.scriptures);
+        const requested = bookName.replace(/\bquyen (?:hai|2)$/, 'quyen ii');
+        const selected = books.find(([, book]) => normalize(book.title) === requested);
+        const partial = books.filter(([, book]) => normalize(book.title).includes(requested));
+        const [bookId, book] = selected || (partial.length === 1 ? partial[0] : []);
+        if (!book) throw new Error('Bố nói lại tên sách hoặc chọn trong mục Kinh văn nhé.');
+        const chapter = chapterNum === null ? book.chapters[0] : book.chapters.find(chapter => {
+          const number = chapter.id.match(/^(?:--lecture|chapter)(\d+)$/i)?.[1]
+            ?? chapter.title.match(/^(\d+)\./)?.[1];
+          return Number(number) === chapterNum;
+        }) ?? (bookId === 'chuyen-phap-luan' ? null : book.chapters[chapterNum - 1]);
+        if (!chapter) throw new Error('Con chưa tìm thấy bài đó. Bố chọn bài trong mục Kinh văn nhé.');
+        const data = await fetchChapter(bookId, chapter.id);
+        if (revision !== state.speechRevision) return;
+        addMessage('assistant', `Con mở ${data.bookTitle}, ${data.chapterTitle}.`);
+        openReader(data);
+        playReader();
+      } catch (error) {
+        if (revision !== state.speechRevision) return;
+        const reply = error instanceof TypeError ? 'Chưa tải được kinh văn. Bố thử lại nhé.' : error.message;
         addMessage('assistant', reply);
         speak(reply);
       }
@@ -795,38 +717,82 @@
 
     async function handleQARequest(text) {
       showTypingIndicator();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 23000);
+      const revision = state.speechRevision;
+      let reply = '';
+      let spoken = '';
+      let playback;
+      let bubble;
+      let done = false;
+
+      function playAvailable() {
+        if (revision !== state.speechRevision) return;
+        const speech = spoken.trim().replace(/[*_#\x60]/g, '');
+        if (!speech) return;
+        if (playback === undefined) playback = startReplySpeech();
+        playback?.append(speech);
+        spoken = '';
+      }
+
+      function consume(line) {
+        if (!line.trim()) return;
+        const packet = JSON.parse(line);
+        if (packet.error) throw new Error(packet.error);
+        if (packet.done) done = true;
+        if (!packet.text) return;
+        if (!bubble) {
+          removeTypingIndicator();
+          bubble = addMessage('assistant', '');
+        }
+        reply += packet.text;
+        bubble.textContent = reply;
+        spoken += packet.text;
+        if (/[.!?…](?:[”"])?\s*$/.test(spoken) && spoken.length >= 22) playAvailable();
+      }
 
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            history: state.chatHistory.slice(-10),
-          }),
+          headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+          body: JSON.stringify({ message: text, history: state.chatHistory.slice(-4) }),
+          signal: controller.signal,
         });
 
-        removeTypingIndicator();
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.error || 'Lỗi kết nối');
+        if (!res.ok || !res.headers.get('content-type')?.includes('application/x-ndjson')) {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.reply) throw new Error(data.error || 'Hỏi đáp chưa kết nối được. Bố thử lại nhé.');
+          consume(JSON.stringify({ text: data.reply }));
+          done = true;
+        } else {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let pending = '';
+          while (true) {
+            const { value, done: ended } = await reader.read();
+            if (ended) break;
+            pending += decoder.decode(value, { stream: true });
+            const lines = pending.split('\n');
+            pending = lines.pop();
+            lines.forEach(consume);
+          }
+          consume(pending + decoder.decode());
         }
-
-        const data = await res.json();
-        const reply = data.reply;
-
-        addMessage('assistant', reply);
-        state.chatHistory.push({ role: 'user', content: text });
-        state.chatHistory.push({ role: 'assistant', content: reply });
+        if (!done || !reply.trim()) throw new Error('Câu trả lời bị gián đoạn. Bố thử hỏi lại nhé.');
+        playAvailable();
+        playback?.finish();
+        state.chatHistory = [...state.chatHistory.slice(-2),
+          { role: 'user', content: text }, { role: 'assistant', content: reply }];
         state.lastReply = reply;
-
-        speak(reply);
-      } catch (err) {
+      } catch (error) {
+        const message = controller.signal.aborted ? 'Hỏi đáp mất nhiều thời gian. Bố thử hỏi lại nhé.'
+          : error instanceof TypeError ? 'Chưa kết nối được. Bố thử lại nhé.' : error.message;
+        addMessage('assistant', message);
+        if (revision === state.speechRevision) speak(message);
+      } finally {
+        clearTimeout(timeout);
+        controller.abort();
         removeTypingIndicator();
-        const errorMsg = 'Xin lỗi, có lỗi xảy ra: ' + err.message;
-        addMessage('assistant', errorMsg);
-        speak(errorMsg);
       }
     }
 
@@ -843,6 +809,7 @@
 
       chatContainer.appendChild(div);
       scrollToBottom();
+      return div.querySelector('.bubble');
     }
 
     function showTypingIndicator() {
@@ -876,47 +843,80 @@
     }
 
     // ===== SCRIPTURE READER =====
-    function openReader(bookTitle, chapterTitle, content) {
+    // ===== SCRIPTURE READER =====
+    let chapterRequest = 0;
+
+    function openReader({ bookTitle, chapterTitle, content }) {
+      stopSpeaking();
+      readerStatus.textContent = '';
       readerTitle.textContent = `${bookTitle} - ${chapterTitle}`;
-      const paragraphs = content.split('\n\n').filter(p => p.trim());
+      state.readerText = content;
+      const paragraphs = content.split(/\n\s*\n/).filter(p => p.trim());
       readerContent.innerHTML = `
         <div class="chapter-heading">${escapeHtml(chapterTitle)}</div>
         ${paragraphs.map(p => `<p>${escapeHtml(p.trim())}</p>`).join('')}
       `;
       readerOverlay.classList.add('active');
+      readerOverlay.scrollTop = 0;
+    }
+
+    function playReader() {
+      const playback = plcSpeech.start({
+        reader: true,
+        onState: status => {
+          state.isSpeaking = status === 'playing';
+          readerSpeakBtn.textContent = { playing: 'Tạm dừng', paused: 'Đọc tiếp', idle: 'Đọc' }[status];
+          readerSpeakBtn.classList.toggle('speaking', status === 'playing');
+          if (status === 'idle') state.readerSpeech = null;
+          updateWakeLock();
+        },
+        onError: message => { readerStatus.textContent = message; },
+      });
+      state.readerSpeech = playback;
+      if (!playback) return;
+      readerStatus.textContent = '';
+      playback.append(state.readerText);
+      playback.finish();
     }
 
     readerBack.addEventListener('click', () => {
+      chapterRequest++;
       stopSpeaking();
       readerOverlay.classList.remove('active');
     });
 
     readerSpeakBtn.addEventListener('click', () => {
-      if (state.isSpeaking) {
-        stopSpeaking();
-      } else {
-        const text = readerContent.textContent;
-        readerSpeakBtn.textContent = 'Dừng';
-        readerSpeakBtn.classList.add('speaking');
-        speak(text, () => {
-          readerSpeakBtn.textContent = 'Đọc';
-          readerSpeakBtn.classList.remove('speaking');
-        });
-      }
+      if (state.readerSpeech) state.readerSpeech.togglePause();
+      else playReader();
     });
 
-    // ===== LOAD SCRIPTURES =====
-    async function loadScriptures() {
-      try {
-        const res = await fetch('/api/scriptures');
-        state.scriptures = await res.json();
-        renderScriptureList();
-      } catch (err) {
-        $('scriptureLoading').innerHTML = `
-          <span class="lotus" style="font-size:48px;">&#x2638;</span>
-          <p>Chưa có kinh văn. Hãy thêm vào thư mục <code>data/scriptures.json</code></p>
-        `;
-      }
+    let catalogRequest;
+    function ensureScriptures() {
+      catalogRequest ??= fetch('/library/catalog.json', { signal: AbortSignal.timeout(12000) })
+        .then(async res => {
+          if (!res.ok) throw new Error('Chưa tải được danh sách kinh văn. Bố thử lại nhé.');
+          state.scriptures = await res.json();
+          renderScriptureList();
+        })
+        .catch(error => {
+          catalogRequest = null;
+          $('scriptureLoading')?.querySelector('p')?.replaceChildren('Chưa tải được danh sách. Bố bấm vào Kinh văn để thử lại.');
+          throw error;
+        });
+      return catalogRequest;
+    }
+
+    async function fetchChapter(bookId, chapterId) {
+      const url = `/library/${encodeURIComponent(bookId)}/${encodeURIComponent(chapterId)}.json`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error('Chưa tải được kinh văn. Bố thử lại nhé.');
+      return res.json();
+    }
+
+    async function openChapter(bookId, chapterId) {
+      const request = ++chapterRequest;
+      const data = await fetchChapter(bookId, chapterId);
+      if (request === chapterRequest) openReader(data);
     }
 
     function renderScriptureList() {
@@ -957,36 +957,44 @@
 
     window.openChapter = async function(bookId, chapterId) {
       try {
-        const res = await fetch(`/api/scriptures/${bookId}/${chapterId}`);
-        const data = await res.json();
-        openReader(data.bookTitle, data.chapterTitle, data.content);
-      } catch (err) {
-        alert('Lỗi khi tải nội dung');
+        await openChapter(bookId, chapterId);
+      } catch {
+        alert('Chưa tải được kinh văn. Bố thử lại nhé.');
       }
     };
 
     // ===== INIT =====
-    loadScriptures();
+    ensureScriptures().catch(() => {});
 
     // Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
 
-    // Keep speech synthesis active on Android
     let wakeLock = null;
-    async function requestWakeLock() {
-      try {
-        if ('wakeLock' in navigator) {
-          wakeLock = await navigator.wakeLock.request('screen');
-        }
-      } catch (e) {}
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.isSpeaking) {
-        requestWakeLock();
+    let wakeRequest = false;
+    async function updateWakeLock() {
+      const reading = () => state.isSpeaking && readerOverlay.classList.contains('active')
+        && document.visibilityState === 'visible';
+      if (!reading()) {
+        if (wakeLock && !wakeLock.released) await wakeLock.release().catch(() => {});
+        wakeLock = null;
+        return;
       }
-    });
+      if (!navigator.wakeLock || wakeRequest || (wakeLock && !wakeLock.released)) return;
+      wakeRequest = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (reading()) wakeLock = lock;
+        else await lock.release();
+      } catch {
+        // Playback can continue without a screen lock.
+      } finally {
+        wakeRequest = false;
+      }
+    }
+    document.addEventListener('visibilitychange', updateWakeLock);
+
   </script>
 </body>
 </html>
