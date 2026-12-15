@@ -913,7 +913,7 @@
       return res.json();
     }
 
-    async function openChapter(bookId, chapterId) {
+    async function loadChapterIntoReader(bookId, chapterId) {
       const request = ++chapterRequest;
       const data = await fetchChapter(bookId, chapterId);
       if (request === chapterRequest) openReader(data);
@@ -957,7 +957,7 @@
 
     window.openChapter = async function(bookId, chapterId) {
       try {
-        await openChapter(bookId, chapterId);
+        await loadChapterIntoReader(bookId, chapterId);
       } catch {
         alert('Chưa tải được kinh văn. Bố thử lại nhé.');
       }
