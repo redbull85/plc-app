@@ -3,7 +3,7 @@ services:
     name: plc-app
     runtime: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm ci && npm run build
     startCommand: node server.js
     envVars:
       - key: GEMINI_API_KEY

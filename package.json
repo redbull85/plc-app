@@ -5,7 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "build": "node tools/build-library.js",
+    "prestart": "npm run build",
+    "predev": "npm run build"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

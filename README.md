@@ -89,3 +89,11 @@ docker run -p 3000:3000 -e GEMINI_API_KEY=your_key plc-app
 1. Mở link app trên Chrome
 2. Nhấn menu (⋮) → "Thêm vào màn hình chính"
 3. App sẽ xuất hiện trên màn hình như app thường
+
+### Vercel Hobby
+
+Import kho mã vào Vercel và dùng cấu hình trong `vercel.json`. Thêm biến môi trường `GEMINI_API_KEY` trong phần cài đặt dự án để bật hỏi đáp. Có thể đặt `GEMINI_MODEL` để chọn model khác. Mặc định app dùng `gemini-3.5-flash-lite` với mức suy luận tối thiểu và gửi dần câu trả lời.
+
+Quá trình build tạo danh mục và các tệp chương trong `public/library`. Vercel phục vụ chúng cùng giao diện dưới dạng tệp tĩnh. Chức năng hỏi đáp dùng `/api/chat`. Kinh văn vẫn mở và đọc được khi chưa cài khóa Gemini nếu Android có giọng đọc tiếng Việt.
+
+Thử trên Chrome Android bằng hai câu: “Đọc Chuyển Pháp Luân bài giảng thứ hai” và “Thế nào là Chân Thiện Nhẫn?”. Kiểm tra nút Tạm dừng và Đọc tiếp trong trang kinh văn. Khi đổi sang tên miền Vercel, mở link mới rồi thêm lại biểu tượng app trên màn hình chính nếu bố đang dùng PWA.

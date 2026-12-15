@@ -2,3 +2,4 @@ node_modules/
 data/pdf/
 data/md/
 .env
+/public/library/
