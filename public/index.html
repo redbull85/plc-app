@@ -355,18 +355,22 @@
       flex: 1;
     }
     .reader-speak-btn {
-      background: rgba(255,255,255,0.2);
-      border: 1px solid rgba(255,255,255,0.4);
-      color: white;
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 15px;
+      flex: 0 0 auto;
+      min-width: 88px;
+      min-height: 48px;
+      padding: 8px 14px;
+      background: #07534c;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
       cursor: pointer;
       font-family: inherit;
     }
     .reader-speak-btn.speaking {
-      background: var(--red);
-      border-color: var(--red);
+      background: #9c2136;
     }
 
     #readerStatus:not(:empty) { padding: 12px 20px 0; }
