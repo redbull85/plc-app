@@ -1,5 +1,5 @@
-const CACHE = 'plc-qa-v2';
-const SHELL = ['/', '/speech.js', '/manifest.json', '/icons/icon.svg'];
+const CACHE = 'plc-qa-v3';
+const SHELL = ['/', '/speech.js', '/local-speech.js', '/local-speech-worker.mjs', '/manifest.json', '/icons/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
 });

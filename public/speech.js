@@ -153,6 +153,7 @@
     };
   }
 
-  window.plcSpeech = { start, stop };
+  const isAvailable = () => Boolean(synth && window.SpeechSynthesisUtterance);
+  window.plcSpeech = { start, stop, isAvailable };
   synth?.getVoices();
 })();
