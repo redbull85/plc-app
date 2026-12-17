@@ -35,25 +35,50 @@
     current = null;
     if (!session) return;
     clearTimeout(session.timer);
+    session.cancelVoiceWait?.();
     synth.cancel();
     session.onState('idle');
   }
 
   function start({ reader = false, onState = () => {}, onError = () => {} } = {}) {
     stop();
-    const voice = synth?.getVoices().find(voice => /^vi(?:[-_]|$)/i.test(voice.lang));
     if (!synth || !window.SpeechSynthesisUtterance) {
       onError('Trình duyệt này chưa hỗ trợ đọc thành tiếng. Bố thử mở bằng Chrome nhé.');
       return null;
     }
-    if (!voice && synth.getVoices().length) {
-      onError('Máy chưa có giọng tiếng Việt. Bố mở cài đặt Chuyển văn bản thành giọng nói và tải tiếng Việt nhé.');
-      return null;
-    }
-
     const session = { onState, items: [], index: 0, utterance: null, timer: null, paused: false, closed: false };
+    let voice;
+    let voiceListReady = false;
     current = session;
     onState('playing');
+
+    const voiceHelp = 'Chưa có giọng đọc tiếng Việt. Trên máy Samsung, mở Cài đặt → Quản lý chung → Chuyển văn bản thành giọng nói. Chọn bộ máy Google và cài giọng tiếng Việt, rồi mở lại app.';
+
+    function waitForVoice() {
+      const checkVoices = (timedOut = false) => {
+        const voices = synth.getVoices();
+        voice = voices.find(candidate => /^vi(?:[-_]|$)/i.test(candidate.lang));
+        if (!voice && !timedOut) return;
+        session.cancelVoiceWait?.();
+        if (current !== session) return;
+        if (!voice && voices.length) {
+          stop();
+          onError(voiceHelp);
+          return;
+        }
+        voiceListReady = true;
+        next();
+      };
+      const onVoicesChanged = () => checkVoices();
+      const timeout = setTimeout(() => checkVoices(true), 1500);
+      session.cancelVoiceWait = () => {
+        clearTimeout(timeout);
+        synth.removeEventListener('voiceschanged', onVoicesChanged);
+        session.cancelVoiceWait = null;
+      };
+      synth.addEventListener('voiceschanged', onVoicesChanged);
+      checkVoices();
+    }
 
     function next() {
       if (current !== session || session.paused || session.utterance || session.timer) return;
@@ -63,6 +88,11 @@
           current = null;
           onState('idle');
         }
+        return;
+      }
+
+      if (!voiceListReady) {
+        if (!session.cancelVoiceWait) waitForVoice();
         return;
       }
 
@@ -84,10 +114,12 @@
           next();
         }, part.pause);
       };
-      utterance.onerror = () => {
+      utterance.onerror = event => {
         if (current !== session || session.utterance !== utterance) return;
         stop();
-        onError('Chưa đọc được tiếng Việt. Bố thử nhấn Đọc hoặc Nghe lại nhé.');
+        onError(['language-unavailable', 'voice-unavailable'].includes(event.error)
+          ? voiceHelp
+          : 'Chưa đọc được. Bố Mẹ bấm Đọc hoặc Nghe lại để thử lại nhé.');
       };
       synth.speak(utterance);
     }

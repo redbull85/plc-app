@@ -456,11 +456,10 @@
     <div class="chat-container" id="chatContainer">
       <div class="welcome-msg" id="welcomeMsg">
         <span class="lotus" aria-hidden="true">&#x2638;</span>
-        <h2>Xin chào Bố!</h2>
+        <h2>Con chào Bố Mẹ</h2>
         <p>
-          Con xin kính chào Bố.<br>
           Bấm nút microphone bên dưới rồi nói câu hỏi,<br>
-          hoặc yêu cầu đọc kinh văn cho Bố nghe.
+          hoặc yêu cầu đọc kinh văn cho Bố Mẹ nghe.
         </p>
         <p style="margin-top:16px; font-size:14px; color:#999;">
           Ví dụ: "Thế nào là Chân Thiện Nhẫn?"<br>
@@ -502,6 +501,7 @@
       <div class="reader-title" id="readerTitle"></div>
       <button class="reader-speak-btn" id="readerSpeakBtn">Đọc</button>
     </div>
+    <audio id="readerAudio" preload="none"></audio>
     <div class="mic-status" id="readerStatus" role="status"></div>
     <div class="reader-content" id="readerContent"></div>
   </div>
@@ -535,6 +535,7 @@
     const readerSpeakBtn = $('readerSpeakBtn');
     const readerBack = $('readerBack');
     const readerStatus = $('readerStatus');
+    const readerAudio = $('readerAudio');
 
     // ===== TABS =====
     document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -606,6 +607,11 @@
     function stopSpeaking() {
       state.speechRevision++;
       plcSpeech.stop();
+      if (readerAudio.hasAttribute('src')) {
+        readerAudio.pause();
+        readerAudio.currentTime = 0;
+        setReaderPlaybackState('idle');
+      }
     }
 
     function startReplySpeech() {
@@ -850,8 +856,14 @@
     // ===== SCRIPTURE READER =====
     let chapterRequest = 0;
 
-    function openReader({ bookTitle, chapterTitle, content }) {
+    function openReader({ bookTitle, chapterTitle, content, bookId, chapterId }) {
       stopSpeaking();
+      if (bookId === 'chuyen-phap-luan' && chapterId === '--lunyu') {
+        readerAudio.src = '/audio/chuyen-phap-luan-luan-ngu.wav';
+      } else if (readerAudio.hasAttribute('src')) {
+        readerAudio.removeAttribute('src');
+        readerAudio.load();
+      }
       readerStatus.textContent = '';
       readerTitle.textContent = `${bookTitle} - ${chapterTitle}`;
       state.readerText = content;
@@ -864,16 +876,28 @@
       readerOverlay.scrollTop = 0;
     }
 
+    function setReaderPlaybackState(status) {
+      state.isSpeaking = status === 'playing';
+      readerSpeakBtn.textContent = { playing: 'Tạm dừng', paused: 'Đọc tiếp', idle: 'Đọc' }[status];
+      readerSpeakBtn.classList.toggle('speaking', status === 'playing');
+      if (status === 'idle') state.readerSpeech = null;
+      updateWakeLock();
+    }
+
     function playReader() {
+      if (readerAudio.hasAttribute('src')) {
+        readerStatus.textContent = '';
+        readerAudio.play().catch(error => {
+          if (error.name === 'AbortError') return;
+          setReaderPlaybackState('idle');
+          readerStatus.textContent = 'Chưa phát được bản đọc. Bố Mẹ bấm Đọc để thử lại nhé.';
+        });
+        return;
+      }
+
       const playback = plcSpeech.start({
         reader: true,
-        onState: status => {
-          state.isSpeaking = status === 'playing';
-          readerSpeakBtn.textContent = { playing: 'Tạm dừng', paused: 'Đọc tiếp', idle: 'Đọc' }[status];
-          readerSpeakBtn.classList.toggle('speaking', status === 'playing');
-          if (status === 'idle') state.readerSpeech = null;
-          updateWakeLock();
-        },
+        onState: setReaderPlaybackState,
         onError: message => { readerStatus.textContent = message; },
       });
       state.readerSpeech = playback;
@@ -889,8 +913,16 @@
       readerOverlay.classList.remove('active');
     });
 
+    readerAudio.addEventListener('play', () => setReaderPlaybackState('playing'));
+    readerAudio.addEventListener('pause', () => {
+      if (!readerAudio.hasAttribute('src') || !readerAudio.paused) return;
+      setReaderPlaybackState(readerAudio.currentTime > 0 && !readerAudio.ended ? 'paused' : 'idle');
+    });
+    readerAudio.addEventListener('ended', () => setReaderPlaybackState('idle'));
+
     readerSpeakBtn.addEventListener('click', () => {
-      if (state.readerSpeech) state.readerSpeech.togglePause();
+      if (readerAudio.hasAttribute('src') && !readerAudio.paused) readerAudio.pause();
+      else if (state.readerSpeech) state.readerSpeech.togglePause();
       else playReader();
     });
 
@@ -914,7 +946,7 @@
       const url = `/library/${encodeURIComponent(bookId)}/${encodeURIComponent(chapterId)}.json`;
       const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
       if (!res.ok) throw new Error('Chưa tải được kinh văn. Bố thử lại nhé.');
-      return res.json();
+      return { ...(await res.json()), bookId, chapterId };
     }
 
     async function loadChapterIntoReader(bookId, chapterId) {
