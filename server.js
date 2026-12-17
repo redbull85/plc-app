@@ -1,6 +1,6 @@
 const express = require('express');
 const path = require('node:path');
-const scriptures = require('./data/scriptures.json');
+const { scriptures } = require('./lib/scriptures');
 const chat = require('./api/chat');
 
 const app = express();

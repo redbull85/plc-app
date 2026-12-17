@@ -11,16 +11,15 @@
 ## Tính năng
 
 - **Hỏi đáp bằng giọng nói** - Nhấn microphone, nói câu hỏi, nhận câu trả lời bằng giọng tiếng Việt
-- **Đọc kinh văn** - Yêu cầu đọc bất kỳ phần nào trong 47 quyển kinh văn
+- **Đọc kinh văn** - Yêu cầu đọc bất kỳ phần nào trong 46 quyển kinh văn
 - **AI trả lời theo giáo lý** - Dựa trên giáo lý Pháp Luân Đại Pháp (Google Gemini API - miễn phí)
 - **Giao diện thân thiện** - Chữ to, nút lớn, màu vàng kim, dễ dùng cho người cao tuổi
 - **PWA** - Cài đặt trên Android như app thường
 
-## Kinh văn có sẵn (47 quyển)
+## Kinh văn có sẵn (46 quyển)
 
 - Chuyển Pháp Luân (11 chương)
 - Pháp Luân Công
-- Chuyển Pháp Luân Quyển II (29 chương)
 - Đại Viên Mãn Pháp
 - Tinh Tấn Yếu Chỉ I, II, III
 - Đạo Hàng
@@ -94,6 +93,13 @@ docker run -p 3000:3000 -e GEMINI_API_KEY=your_key plc-app
 
 Import kho mã vào Vercel và dùng cấu hình trong `vercel.json`. Thêm biến môi trường `GEMINI_API_KEY` trong phần cài đặt dự án để bật hỏi đáp. Có thể đặt `GEMINI_MODEL` để chọn model khác. Mặc định app dùng `gemini-3.5-flash-lite` với mức suy luận tối thiểu và gửi dần câu trả lời.
 
-Quá trình build tạo danh mục và các tệp chương trong `public/library`. Vercel phục vụ chúng cùng giao diện dưới dạng tệp tĩnh. Chức năng hỏi đáp dùng `/api/chat`. Kinh văn vẫn mở và đọc được khi chưa cài khóa Gemini nếu Android có giọng đọc tiếng Việt.
+Quá trình build tạo danh mục và các tệp chương trong `public/library`. Vercel phục vụ chúng cùng giao diện dưới dạng tệp tĩnh. Chức năng hỏi đáp dùng `/api/chat`. Kinh văn vẫn mở và đọc được bằng bộ giọng chạy trên thiết bị khi chưa cài khóa Gemini.
 
 Thử trên Chrome Android bằng hai câu: “Đọc Chuyển Pháp Luân bài giảng thứ hai” và “Thế nào là Chân Thiện Nhẫn?”. Kiểm tra nút Tạm dừng và Đọc tiếp trong trang kinh văn. Khi đổi sang tên miền Vercel, mở link mới rồi thêm lại biểu tượng app trên màn hình chính nếu bố đang dùng PWA.
+
+
+### Giọng đọc Kinh văn
+
+Bộ giọng Piper tạo âm thanh tiếng Việt trên thiết bị. Lần đầu cần kết nối mạng để tải mô hình và bộ xử lý. Văn bản Kinh văn không được gửi đến dịch vụ chuyển văn bản thành giọng nói.
+
+Giọng [vi_VN-vais1000-medium](https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD) sử dụng bộ dữ liệu VAIS 1000 theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ứng dụng dùng [Piper TTS Web](https://github.com/Mintplex-Labs/piper-tts-web) để chạy mô hình trong trình duyệt.
